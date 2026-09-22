@@ -11,7 +11,7 @@ on:
   workflow_dispatch: {}
 
 concurrency:
-  group: scan
+  group: scan  # track.yml(5분 추적)도 같은 그룹을 써서 서로 겹치지 않는다
   cancel-in-progress: false
 
 jobs:
