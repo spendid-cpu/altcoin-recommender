@@ -305,6 +305,11 @@ async def run(session: aiohttp.ClientSession) -> None:
         await coinbase_premium.refresh(session)
     except Exception as exc:
         print(f"[코인베이스 프리미엄] 수집 실패(이번 사이클은 건너뜀): {type(exc).__name__}: {exc}")
+    try:  # 주간 요약 텔레그램 (일요일 10시 이후 첫 실행에서 한 번)
+        from src import weekly_report
+        await weekly_report.maybe_send(session)
+    except Exception as exc:
+        print(f"[주간 요약] 실패(다음 실행에 다시 시도): {type(exc).__name__}: {exc}")
     try:  # 코인 카드의 주봉 이력·시가총액 (1시간에 한 번, 새 추천 종목은 바로)
         await coin_info.refresh(session)
     except Exception as exc:
