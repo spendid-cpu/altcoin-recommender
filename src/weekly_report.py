@@ -57,6 +57,15 @@ def build(now: datetime) -> str:
         cur = [r for r in ex["recs"] if r["signal_week"] == ex["week"]]
         st = (ex.get("stats") or {}).get("all") or {}
         lines.append(f"\n🇰🇷 주식 이번 주 후보 {len(cur)}종목" + (f" · 4주 누적 {st['n']}종목 평균 {st['mean'] * 100:+.1f}%" + (f"(시장 대비 {st['excess'] * 100:+.1f}%p)" if st.get("excess") is not None else "") if st.get("n") else ""))
+        nxt = (k + timedelta(days=1)).date()  # 다음 주 월요일
+        due_rows = []
+        for r in ex["recs"]:
+            wk = (nxt - datetime.fromisoformat(r["signal_week"]).date()).days // 7
+            if 1 <= wk <= stock_scan.SPLIT_WEEKS:
+                due_rows.append((wk, r["name"]))
+        if due_rows:
+            by = {w: [n for ww, n in due_rows if ww == w] for w in sorted({w for w, _ in due_rows})}
+            lines.append("   다음 주 3주 분할 매수 대상(가상 기록): " + " · ".join(f"{w}차 {len(ns)}종목({', '.join(ns[:3])}{' 외' if len(ns) > 3 else ''})" for w, ns in by.items()))
         sp = ex.get("split") or {}
         fin = [d for d in sp.get("days", []) if d.get("n_final")]
         if fin:

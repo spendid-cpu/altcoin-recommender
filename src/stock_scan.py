@@ -592,6 +592,10 @@ def export() -> dict | None:
             r["split"] = split_plans(daily["c"], r["signal_week"], datetime.now(KST).date()) if daily and daily.get("c") else None
         stats = _stats(conn)
         split = split_summary(recs)
+        listed = {u["code"] for u in json.loads(state_store.get_meta(UNIVERSE_KEY) or "[]")}
+        if listed:  # 지금 상장 목록에 없는 종목 = 상장폐지·이전상장 등 (생존 편향을 라이브 기록에서 확인하려고 표시)
+            for r in recs:
+                r["delisted"] = r["code"] not in listed
     finally:
         conn.close()
     return {**json.loads(raw), "recs": recs, "stats": stats, "split": split}

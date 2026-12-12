@@ -59,6 +59,8 @@ async def build_btc(session: aiohttp.ClientSession) -> dict:
         "close": round(float(df["close"].iloc[-1]), 2),
         "prev_close": round(float(df["close"].iloc[-2]), 2),
         "ma20": round(float(ma20.iloc[-1]), 2),
+        # 다음 일봉 종가가 이 값(마감된 최근 19일 종가 평균)보다 높으면 MA20 위로 마감한다 = 추천 재개선 (차트 표시용)
+        "resume_close": round(float(df["close"].tail(19).mean()), 2),
         "ma20_weekly": round(float(weekly_ma["ma20w"].iloc[-1]), 2) if not weekly_ma.empty else None,
         "last_candle_open": bool(df["time"].iloc[-1] > now),
         "series": [

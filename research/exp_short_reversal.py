@@ -43,7 +43,7 @@ S["T"] = S.t + pd.Timedelta(days=1)  # 일봉 마감 시각(한국시간 다음 
 S["week"] = S["T"].dt.strftime("%G-%V")
 S["btc_above"] = P.btc_above_at(btc, S["T"])
 weeks = sorted(S.week.unique()); half = weeks[len(weeks) // 2]
-print(f"유니버스 종목-일 {len(A):,} · 신호 {len(S):,}건 · {S.T.min():%Y-%m-%d}~{S.T.max():%Y-%m-%d} · {S.week.nunique()}주 · 하루 평균 {len(S) / S.t.nunique():.1f}건")
+print(f"유니버스 종목-일 {len(A):,} · 신호 {len(S):,}건 · {S["T"].min():%Y-%m-%d}~{S["T"].max():%Y-%m-%d} · {S.week.nunique()}주 · 하루 평균 {len(S) / S.t.nunique():.1f}건")
 
 
 def judge(df, col, name, n_min, w_min):
