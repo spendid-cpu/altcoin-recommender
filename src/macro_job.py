@@ -159,59 +159,71 @@ def _wave_block(name: str, w: dict) -> str:
 
 
 def format_briefing(macro: dict, now: datetime) -> str:
+    """아침 브리핑 (2026-12-12 정리): 결론(지금 추천이 나오는가·언제 재개되나) -> BTC 핵심 가격대 -> 일정 순으로 짧게.
+    자세한 피보나치·스토RSI 표는 대시보드 '비트코인 분석' 탭에 있다."""
+    from src import btc_wave_gate, price_tracker  # btc_wave_gate가 macro_job을 import해서 함수 안에서 불러온다
     kst = now.astimezone(KST)
     trend, fib, stoch = macro["trend"], macro["fib"], macro["stoch"]
+    lines = [f"🌅 아침 브리핑 · {kst:%m-%d}({WEEKDAY[kst.weekday()]}) {kst:%H:%M}", ""]
+
+    # 1) 오늘의 상태
+    lines.append("■ 오늘의 상태")
+    gate = btc_wave_gate.load() or {}
+    if trend["favorable"]:
+        if gate.get("blocked"):
+            lines.append(f"🟡 알트 추천 보류 — BTC 작은 파동 {(gate.get('small') or {}).get('label', '하락')}")
+            line = btc_wave_gate.unblock_text(gate)
+            if line:
+                lines.append(f"📍 {line}")
+        else:
+            lines.append(f"🟢 알트 추천 가능 — BTC 일봉이 MA20 위 {trend['days_above']}일째")
+    elif config.BTC_FILTER_MODE == "warn":
+        lines.append("⚠️ 알트 추천 경고 모드 — BTC 일봉이 MA20 아래지만 추천은 계속")
+    else:
+        lines.append("🔴 알트 추천 멈춤 — BTC 일봉이 MA20 아래")
+        resume = btc_wave_gate.ma20_resume_text(macro)
+        if resume:
+            lines.append(f"📍 {resume.replace('BTC 일봉 종가(오전 9시 마감)가 ', '재개: 일봉 종가 ')}")
+    active = price_tracker.active_tracked_markets()
+    lines.append(f"📋 진행 중 추천 {len(active)}건" + (f" ({', '.join(m.replace('KRW-', '') for m in active[:6])}{' 외' if len(active) > 6 else ''})" if active else ""))
+    lines.append("")
+
+    # 2) BTC 핵심
     change = macro.get("change_24h_pct")
-    change_text = f" · 24시간 {change:+.2f}%" if change is not None else ""
-    filter_text = (
-        f"🟢 켜짐 (일봉 종가가 MA20 위 {trend['days_above']}일째)" if trend["favorable"]
-        else ("🔴 꺼짐 (일봉 종가가 MA20 아래)" if trend["days_above"] == 0
-              else f"🔴 꺼짐 (MA20 위 {trend['days_above']}일째, {config.BTC_HOLD_DAYS}일 유지 필요)")
-    )
-
-    lines = [
-        f"🌅 비트코인 매크로 브리핑 · {kst.strftime('%m-%d')}({WEEKDAY[kst.weekday()]}) {kst.strftime('%H:%M')} KST",
-        "",
-        f"₿ ${_fmt(macro['price'])}{change_text}",
-        f"🎯 알트코인 추천 필터: {filter_text}",
-        f"📏 일봉 MA20 {_fmt(trend['ma20'])} · 최근 일봉 종가 {_fmt(trend['close'])}",
-        "",
-        *macro_calendar.briefing_lines(now),
-        "",
-        "📐 피보나치 (4시간 종가 기준)",
-    ]
-    for key, name in (("large", "큰 파동"), ("small", "작은 파동")):
-        if key in fib["waves"]:
-            lines.append(_wave_block(name, fib["waves"][key]))
-    lines.append(f"🧭 {fib['read']}")
+    lines.append("■ 비트코인")
+    lines.append(f"₿ ${_fmt(macro['price'])}" + (f" (24시간 {change:+.2f}%)" if change is not None else "") + f" · MA20 ${_fmt(trend['ma20'])}")
+    sup = pick_zones(fib["supports"], limit=2)[:2]
+    res = pick_zones(fib["resistances"], limit=2)[:2]
+    if sup:
+        lines.append("🟢 가까운 지지 " + " · ".join(f"{_range_text(z)}({z['distance_pct']:+.1f}%){' ' + STAR[z['strength']] if z['strength'] >= 3 else ''}" for z in sup))
+    if res:
+        lines.append("🔴 가까운 저항 " + " · ".join(f"{_range_text(z)}({z['distance_pct']:+.1f}%){' ' + STAR[z['strength']] if z['strength'] >= 3 else ''}" for z in res))
+    waves = fib["waves"]
+    lg, sm = waves.get("large"), waves.get("small")
+    if lg and sm and lg["start"]["price"] == sm["start"]["price"] and lg["end"]["price"] == sm["end"]["price"]:
+        lines.append(f"📐 파동: 큰·작은 모두 {sm['label']} ({_fmt(sm['start']['price'])} → {_fmt(sm['end']['price'])}) · 0.618선 {_fmt(sm['lines']['0.618'])}")
+    else:
+        for key, name in (("large", "큰"), ("small", "작은")):
+            w = waves.get(key)
+            if w:
+                lines.append(f"📐 {name} 파동: {w['label']} ({_fmt(w['start']['price'])} → {_fmt(w['end']['price'])}) · 0.618선 {_fmt(w['lines']['0.618'])}")
+    short = []
+    for frame, label in (("day", "일봉"), ("4h", "4시간"), ("1h", "1시간")):
+        cell = (stoch["frames"][frame]["cells"] or {}).get("short")
+        if cell:
+            short.append(f"{label} {STATE_ICON[cell['state']]}{cell['text'].split('(')[0].strip()}")
+    if short:
+        lines.append("📊 스토RSI 단기: " + " · ".join(short))
+    lines.append(f"   {stoch['overall']}")
     lines.append("")
 
-    lines.append("🟢 지지 (현재가 아래 · 겹칠수록 강함 · ◆=피보나치+가격 반응 겹침)")
-    picked = pick_zones(fib["supports"])
-    lines += [_zone_line(z, "▫️") for z in picked] or ["   (범위 안에 라인이 없어요)"]
-    lines.append("🔴 저항 (현재가 위 · 반응=가격이 반등/꺾였던 자리)")
-    picked = pick_zones(fib["resistances"])
-    lines += [_zone_line(z, "▫️") for z in picked] or ["   (범위 안에 라인이 없어요)"]
-    lines.append("")
-
-    long_lines = _long_lines(macro.get("fib_long"))
-    if long_lines:
-        lines += long_lines + [""]
-
-    lines.append("📊 스토캐스틱 RSI (마감 캔들 기준)")
-    for frame, icon in (("day", "📅"), ("4h", "🕓"), ("1h", "🕐")):
-        fr = stoch["frames"][frame]
-        lines.append(f"{icon} {btc_macro.FRAME_LABEL[frame]}")
-        for name in btc_macro.STOCH_PERIODS:
-            cell = fr["cells"].get(name)
-            if not cell:
-                continue
-            lines.append(f"   {btc_macro.PERIOD_LABEL[name]} {STATE_ICON[cell['state']]} {cell['text']} "
-                         f"(K{cell['k']:.0f}/D{cell['d']:.0f})")
-        lines.append(f"   💬 {fr['read']}")
-    lines.append(f"📌 {stoch['overall']}")
-    lines.append("")
-    lines.append("※ 참고용 분석이며 투자 권유가 아니에요. 자세한 차트는 대시보드의 '비트코인 분석' 탭에서 볼 수 있어요.")
+    # 3) 일정
+    cal = [l for l in macro_calendar.briefing_lines(now) if l.startswith(("🔔", "▫️"))][:3]
+    if cal:
+        lines.append("■ 다가오는 미국 일정 (한국시간)")
+        lines += cal
+        lines.append("")
+    lines.append("※ 참고용 정보이고 투자 권유가 아니에요. 피보나치·스토RSI 전체 표는 대시보드 '비트코인 분석' 탭에 있어요.")
     return "\n".join(lines)
 
 
@@ -305,6 +317,11 @@ async def run(session: aiohttp.ClientSession) -> None:
         await coinbase_premium.refresh(session)
     except Exception as exc:
         print(f"[코인베이스 프리미엄] 수집 실패(이번 사이클은 건너뜀): {type(exc).__name__}: {exc}")
+    try:  # BTC가 MA20 재개선 3% 안으로 들어오면 하루 한 번 미리 알림
+        from src import resume_watch
+        await resume_watch.maybe_alert(session, load_cached())
+    except Exception as exc:
+        print(f"[재개 임박] 실패(무시): {type(exc).__name__}: {exc}")
     try:  # 주간 요약 텔레그램 (일요일 10시 이후 첫 실행에서 한 번)
         from src import weekly_report
         await weekly_report.maybe_send(session)
