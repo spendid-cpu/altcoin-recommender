@@ -322,6 +322,11 @@ async def run(session: aiohttp.ClientSession) -> None:
         await resume_watch.maybe_alert(session, load_cached())
     except Exception as exc:
         print(f"[재개 임박] 실패(무시): {type(exc).__name__}: {exc}")
+    try:  # 참고 후보(이평선 수렴 후 골든크로스) 기록 — 하루 한 번 일봉 마감 뒤, 추천·알림에는 안 씀
+        from src import watch_candidates
+        await watch_candidates.maybe_run(session, ((load_cached() or {}).get("trend") or {}).get("favorable"))
+    except Exception as exc:
+        print(f"[참고 후보] 실패(다음 실행에 다시 시도): {type(exc).__name__}: {exc}")
     try:  # 주간 요약 텔레그램 (일요일 10시 이후 첫 실행에서 한 번)
         from src import weekly_report
         await weekly_report.maybe_send(session)

@@ -657,6 +657,12 @@
       <details class="fold" style="margin-top:8px"><summary>항목별 자세히 보기</summary><div class="fold-body"><div id="exp-grid" class="exp-grid"></div></div></details>
     </section>
 
+    <section class="card" aria-labelledby="h-watch-c" style="margin-bottom:18px">
+      <div class="card-head"><div><h2 id="h-watch-c">참고 후보 · 이평선 수렴 후 골든크로스</h2><p class="sub">매일 일봉 마감 뒤, 20·60·120일 이평선이 3% 안으로 모였다가 20일선이 60일선을 뚫고 올라선 종목을 기록만 해요. 추천이나 알림이 아니에요. 7일 뒤 수익을 같은 날 시장 평균과 비교해요. 한 달에 2건꼴인 드문 신호라, 50건(약 2년)이 쌓이면 백테스트 107건과 합쳐 다시 판정해요.</p></div></div>
+      <div id="watch-c-sum" class="card-note"></div>
+      <div id="watch-c-list" class="table-wrap"></div>
+    </section>
+
     <div id="p-period" class="period-bar" role="group" aria-label="기간 필터"></div>
     <div id="p-basis" class="period-bar" role="group" aria-label="기간 기준"></div>
     <div id="p-custom" class="period-custom" hidden>
@@ -1114,6 +1120,7 @@
 // v1.19 (2026-10-05) 업비트 공개 API 참고 정보 3가지 추가: 추천 카드의 '체결 매수 N%'(실제 체결 중 사는 쪽 비중, 추천 순간 -> 지금), 업비트 공식 시장 경고 배지(거래량 급증·해외 가격 차이 등), 비트코인 분석 화면의 BTC 김치 프리미엄 타일. 모두 참고용
 // v1.20 (2026-10-07) '주식' 탭 추가(실험): 코스피·코스닥 지수 상태, 마감 주봉 RSI(14) 30 이하 신규 후보(시장별), 추천 기록·4주 성과 통계. 알림 없이 기록만
 // v1.21 (2026-10-07) 주식 카드의 거래대금 칩에 마우스를 올리거나 탭하면 최근 26주 종가·일평균 거래대금 흐름 팝업
+// v1.48 (2026-12-19) 성과 탭 '참고 후보: 이평선 수렴 후 골든크로스' 기록 카드(추천·알림 아님, 7일 결과를 시장 평균과 비교) + 검증 진행표 항목
 // v1.47 (2026-12-12) BTC 필터 차트에 '재개선'(이 위로 일봉 마감하면 추천 재개) 가로선, 주식 카드에 '상장 목록에서 빠짐' 표시
 // v1.46 (2026-11-15) 오늘 탭 맨 위 '추천 상태' 줄(멈춤·보류·가능 + 재개 가격), 성과 탭 '검증 진행표'(약속한 검증 8개의 진행률·지금 값·판정 기준, 항목 카드는 접음), MA20 아래 진입 칩은 '참고'로
 // v1.45 (2026-10-22) 추천 카드 첫 줄에 대표 섹터 칩(가장 구체적인 테마 + 나머지 개수, 마우스를 올리면 전체) — 전에는 '참고 N' 안에 접혀 있었다
@@ -1146,7 +1153,7 @@
 // v1.24 (2026-10-09) 오늘 화면에 공포·탐욕 지수 타일(참고) + 라이브 검증 현황에 '탐욕 구간 손절' 카드. 추천 순간 지수는 detail.fng로 기록
 // v1.23 (2026-10-07) 팝업을 주봉 캔들+거래대금(상승·하락 색)+RSI(30선)로 바꾸고, 주식 공시·뉴스 / 코인 업비트 공지·뉴스 칩 추가(표시 전용)
 // v1.22 (2026-10-07) 시가총액 칩(주식: 네이버 증권, 코인: CoinGecko) + 코인 추천 카드에도 지난주 거래대금·시총 칩과 같은 주봉 팝업(종가·주간 거래대금·RSI)
-const APP_VERSION = 'v1.47';
+const APP_VERSION = 'v1.48';
 
 const NS = 'http://www.w3.org/2000/svg';
 const DATA_URL = 'dashboard.json';
@@ -1668,7 +1675,22 @@ function renderValidationSummary(d) {
   const sp = d.stock && d.stock.split;
   const fin = sp ? Math.max(0, ...sp.days.map((x) => x.n_final)) : 0;
   rows.push(['주식 3주 분할매수 (요일별)', prog(fin, 30), sp ? sp.days.map((x) => `${DOW_KO[x.dow]} ${x.final == null ? '—' : pctSigned(x.final)}`).join(' · ') : '—', '7주차 확정 30종목: 요일별·일시 매수 비교']);
+  const W = d.watch_cands && d.watch_cands.stats;
+  rows.push(['참고 후보: 이평선 수렴 골든크로스', prog(W ? W.n : 0, 50), W && W.n ? `7일 평균 ${pctSigned(W.mean7)} · 시장 대비 ${W.excess7 == null ? '—' : `${(W.excess7 * 100).toFixed(2)}%p`}` : '—',
+    '7일 지난 50건(약 2년) + 백테스트 107건 합쳐: 시장 대비 초과수익 구간 하한 > 0이면 추천 검토']);
   host.replaceChildren(buildTable(['검증 항목', '진행', '지금', '판정 기준'], rows, 9));
+}
+
+function renderWatchCands(d) {
+  const W = d.watch_cands, sum = $('#watch-c-sum'), list = $('#watch-c-list');
+  if (!W) { sum.textContent = '아직 기록이 없어요. 다음 일봉 마감(오전 9시) 뒤부터 쌓여요.'; list.replaceChildren(); return; }
+  const s = W.stats, bt = W.backtest, pp = (v) => (v == null ? '—' : pctSigned(v));
+  sum.textContent = `기록 ${W.total}건 · 7일 지난 ${s.n}/${s.target}건 · 평균 ${pp(s.mean7)} · 시장 대비 ${s.excess7 == null ? '—' : `${s.excess7 >= 0 ? '+' : ''}${(s.excess7 * 100).toFixed(2)}%p`} · 플러스 ${s.win == null ? '—' : `${Math.round(s.win * 100)}%`}`
+    + ` (백테스트 ${bt.n}건: 시장 대비 +${bt.excess7}%p, 구간 ${bt.lo}~+${bt.hi}%p라 근거 없음)`;
+  list.replaceChildren(W.recs.length ? buildTable(['날짜(일봉)', '종목', '종가', 'BTC MA20', '7일 수익', '시장 대비'],
+    W.recs.slice(0, 20).map((r) => [r.day.slice(5), marketLabel(r.market), fmtKRW(r.close), r.btc_above == null ? '—' : r.btc_above ? '위' : '아래',
+      r.ret7 == null ? '대기' : h('span', { class: upDown(r.ret7), text: pctSigned(r.ret7) }),
+      r.ret7 == null || r.base7 == null ? '—' : `${(r.ret7 - r.base7) >= 0 ? '+' : ''}${((r.ret7 - r.base7) * 100).toFixed(2)}%p`]), 2) : empty('아직 조건을 만족한 종목이 없어요.'));
 }
 
 function renderNotice(d) {
@@ -3153,6 +3175,7 @@ function renderAll() {
   renderHomeClosed(d);
   renderExperiments(d);
   renderValidationSummary(d);
+  renderWatchCands(d);
   renderCalendar(d);
   renderScans(d);
   renderBtc(d.btc);

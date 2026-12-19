@@ -5,6 +5,7 @@ import pandas as pd
 
 from src import btc_macro, btc_wave_gate, config, exits, macro_calendar, manual_tp, resume_watch, state_store, stock_scan, telegram_client, weekly_report
 from src.scoring import first_touch_series, golden_cross_series
+from src import watch_candidates
 
 UTC = timezone.utc
 
@@ -88,6 +89,18 @@ def test_split_plans_holidays_and_final():
     assert fri["buys"][0][0] == "2026-10-08"  # 금요일 휴장 -> 직전 거래일
     assert all(isinstance(b, list) for b in mon["buys"]) and mon["final"] is not None
     assert sp["final_at"] == "2026-11-20"
+
+
+# ---------------------------------------------------------------- 참고 후보
+def test_watch_candidate_signal():
+    import numpy as np
+    flat = [100.0] * 150
+    dip = flat[:140] + [99.0, 98.5, 98.0, 97.8, 97.6, 97.5, 97.5, 97.6, 97.8, 104.0]  # 이평선이 붙어 있다가 마지막 날 급등
+    assert not watch_candidates.signal(pd.Series(flat))[0]  # 교차 없음
+    ok, spread = watch_candidates.signal(pd.Series(dip))
+    assert spread is not None and spread <= 0.03
+    assert watch_candidates.signal(pd.Series(np.linspace(50, 150, 150)))[0] is False  # 이평선 벌어진 상승 추세 = 수렴 아님
+    assert watch_candidates.signal(pd.Series([100.0] * 50))[0] is False  # 이력 부족
 
 
 # ---------------------------------------------------------------- 기타
