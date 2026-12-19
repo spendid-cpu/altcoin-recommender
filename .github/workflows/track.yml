@@ -13,7 +13,7 @@ on:
 # scan.yml과 같은 그룹을 써서 동시에 안 돈다 (둘 다 data/state.db를 커밋하고 Pages를 배포하므로 겹치면 충돌한다).
 # 대기하다 시작된 실행이 밀려도 큰 문제는 없다 — 다음 실행이 5분 뒤에 또 온다.
 concurrency:
-  group: scan
+  group: state-writer
   cancel-in-progress: false
 
 jobs:

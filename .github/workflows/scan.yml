@@ -11,7 +11,7 @@ on:
   workflow_dispatch: {}
 
 concurrency:
-  group: scan  # track.yml(5분 추적)도 같은 그룹을 써서 서로 겹치지 않는다
+  group: state-writer  # track·stock도 같은 그룹(state 브랜치를 쓰는 작업은 한 번에 하나). 2026-12-19 이름 변경: 옛 그룹 scan에 GitHub 쪽 유령 실행(승인 대기로 굳음, 취소·삭제 불가)이 붙어 큐가 막혔다
   cancel-in-progress: false
 
 jobs:
