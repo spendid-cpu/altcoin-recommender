@@ -1,0 +1,13 @@
+name = "altcoin-dispatcher"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+REPO = "spendid-cpu/altcoin-recommender"
+BRANCH = "master"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# 비밀값 GH_TOKEN(이 저장소 Actions 쓰기 권한만 있는 fine-grained 토큰)은 코드에 두지 않는다:
+#   npx wrangler secret put GH_TOKEN
