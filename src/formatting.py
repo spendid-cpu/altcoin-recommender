@@ -8,8 +8,6 @@ NO_GRADE_BADGE = "⚪ 등급 없음"
 
 # 내부 코드값(DB의 strategy 컬럼)은 옛 이름 'legacy'를 그대로 두고, 화면·알림에는 '알트매크로 추천'이라고 부른다.
 # (2026-10-12 대조군 전략을 삭제해서 전략은 하나뿐이다.)
-STRATEGY_LABEL = {"legacy": "알트매크로"}
-
 
 def strategy_tag(rec: dict) -> str:
     """추천 항목 앞에 붙이는 전략 표시."""

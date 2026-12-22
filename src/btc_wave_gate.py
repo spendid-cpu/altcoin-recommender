@@ -23,7 +23,6 @@ NOTICE_KEY = "btc_wave_gate_notice_at"
 ANNOUNCED_KEY = "btc_wave_gate_announced"  # 텔레그램으로 마지막으로 알린 상태 ('blocked' | 'open')
 NOTICE_GAP_HOURS = 4  # 상태가 4시간봉 경계에서 오락가락해도 변경 알림은 이 간격 안에 두 번 보내지 않는다
 STALE_MINUTES = 90  # 매크로 분석이 이보다 낡으면 상태를 모른다고 보고 막지 않는다
-MODES = ("off", "down", "bear")
 
 MODE_TEXT = {
     "down": "작은 파동이 하락 파동(반등 구간 포함, 하락 무마 제외)",

@@ -66,17 +66,6 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          REPORT_INTERVAL_HOURS: ${{ vars.REPORT_INTERVAL_HOURS }}
-          EXIT_TAKE_PROFIT_PCT: ${{ vars.EXIT_TAKE_PROFIT_PCT }}
-          EXIT_STOP_LOSS_PCT: ${{ vars.EXIT_STOP_LOSS_PCT }}
-          EXIT_TRAIL_ARM_PCT: ${{ vars.EXIT_TRAIL_ARM_PCT }}
-          EXIT_TRAIL_DD_PCT: ${{ vars.EXIT_TRAIL_DD_PCT }}
-          BTC_HOLD_DAYS: ${{ vars.BTC_HOLD_DAYS }}
-          BTC_FILTER_MODE: ${{ vars.BTC_FILTER_MODE }}
-          DAY_GOLDEN_OVERSOLD_LOOKBACK: ${{ vars.DAY_GOLDEN_OVERSOLD_LOOKBACK }}
-          HIGH_ZONE_MIN_GAIN_PCT: ${{ vars.HIGH_ZONE_MIN_GAIN_PCT }}
-          MACRO_BRIEFING_HOUR: ${{ vars.MACRO_BRIEFING_HOUR }}
-          MACRO_REFRESH_MINUTES: ${{ vars.MACRO_REFRESH_MINUTES }}
 
       - name: 상태 파일 올리기 (state 브랜치, 이력 없이 덮어쓰기)
         run: |

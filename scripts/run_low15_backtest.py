@@ -118,13 +118,11 @@ def describe(name, entries, bench, extra_rows):
         print(f"  {name:42s} 추천 없음")
         return
     r3 = np.array([e.path_ret[-1] for e in entries])
-    r1 = np.array([e.path_ret[BARS_PER_DAY - 1] for e in entries])
     ex = np.array([e.path_ret[-1] - bench.get(e.time, np.nan) for e in entries])
     ex = ex[~np.isnan(ex)]
     lo, hi = bootstrap_ci(r3)
     elo, ehi = bootstrap_ci(ex)
     tp = evaluate(entries, TP5, HOLD3)
-    span = (max(e.time for e in entries) - min(e.time for e in entries)).days + 1
     print(f"  {name:42s} n={len(r3):4d} ({len({e.market for e in entries}):3d}종목) | 3일 평균 {r3.mean():+5.2f}% [{lo:+5.2f},{hi:+5.2f}] "
           f"승률 {(r3 > 0).mean() * 100:4.1f}% 중앙 {np.median(r3):+5.2f}% | 시장 평균 대비 {ex.mean():+5.2f}% [{elo:+5.2f},{ehi:+5.2f}] "
           f"| 익절+5% 평균 {tp['mean']:+5.2f}% 승률 {tp['win']:4.1f}%")

@@ -121,3 +121,17 @@ def test_weekly_report_due_once_per_week():
     state_store.set_meta(weekly_report.SENT_KEY, "2026-50")
     assert not weekly_report.due(sun)
     assert not weekly_report.due(datetime(2026, 12, 12, 2, 0, tzinfo=UTC))  # 토요일
+
+
+def test_market_breadth_counts_only_liquid_markets():
+    from src import config, market_breadth
+    days = pd.date_range("2026-01-01", periods=60).strftime("%Y-%m-%dT09:00:00")
+
+    def df(closes, value):
+        return pd.DataFrame({"time": days, "close": closes, "value": [value] * 60})
+    big = config.MIN_DAILY_TRADE_VALUE_KRW * 2
+    up, down = [100 + i for i in range(60)], [200 - i for i in range(60)]
+    got = {f"U{i}": df(up, big) for i in range(6)} | {f"D{i}": df(down, big) for i in range(18)} | {f"X{i}": df(up, 1) for i in range(30)}
+    b = market_breadth.from_candles(got)
+    assert b["n"] == 24 and b["pct"] == 25.0 and b["tier"] == "mid"  # 거래대금 미달 30종목은 빠진다
+    assert market_breadth.from_candles({k: got[k] for k in ("U0", "D0")}) is None  # 종목 수 부족

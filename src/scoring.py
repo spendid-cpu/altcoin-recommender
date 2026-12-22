@@ -262,10 +262,6 @@ class CandidateResult:
         return bool(self.ma20) and self.current_price > self.ma20
 
     @property
-    def ma20_dist_pct(self) -> float:
-        return (self.current_price / self.ma20 - 1) * 100 if self.ma20 else 0.0
-
-    @property
     def runup_excluded(self) -> bool:
         """최근 급등 이력 때문에 추천에서 빼는 종목인지 (config.RUNUP_*)."""
         return config.RUNUP_FILTER_ENABLED and self.recent_runup_pct > config.RUNUP_MAX_PCT

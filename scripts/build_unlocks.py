@@ -96,8 +96,6 @@ async def main() -> None:
     async with aiohttp.ClientSession() as s:
         markets = await upbit_client.fetch_markets(s)
         prices = await upbit_client.fetch_ticker_prices(s, markets)
-        det = await upbit_client._fetch_market_details(s)
-        names = {x["market"]: x.get("english_name") for x in det if x["market"].startswith("KRW-")}
         print(f"업비트 KRW {len(markets)}종목")
 
         coin_list = await get_json(s, f"{GECKO}/coins/list")

@@ -27,7 +27,6 @@ BRIEFING_REFRESH_MINUTES = 10  # 발송 직전에는 이보다 오래된 분석�
 WEEKDAY = "월화수목금토일"
 STAR = {1: "★", 2: "★★", 3: "★★★", 4: "★★★★", 5: "★★★★★"}
 STATE_ICON = {"golden": "🟢", "dead": "🔴", "up": "📈", "down": "📉"}
-WAVE_ICON = {"bull": "🟢", "neutral": "🟡", "bear": "🔴"}
 
 
 # ----------------------------------------------------------------------------- 조회/캐시
@@ -105,25 +104,6 @@ def _fmt(price: float) -> str:
     return f"{price:,.0f}"
 
 
-def _pivot_day(iso: str) -> str:
-    """4시간봉 마감 시각(UTC) -> 그 캔들이 시작된 한국시간 '월-일'."""
-    start = pd.Timestamp(iso) - pd.Timedelta(hours=4) + pd.Timedelta(hours=9)
-    return start.strftime("%m-%d")
-
-
-def _members_text(zone: dict) -> str:
-    parts = []
-    for m in zone["members"]:
-        if m["kind"] == "swing":
-            continue
-        tag = {"large": "큰", "long": "장기"}.get(m["wave"], "작") + (f"{m['ratio']}" if m["kind"] == "ret" else f"확장{m['ratio']}")
-        if tag not in parts:
-            parts.append(tag)
-    if zone.get("swing_count"):
-        parts.append(f"반응{zone['swing_count']}회")
-    return "·".join(parts)
-
-
 def _range_text(zone: dict) -> str:
     """겹친 구간은 범위로(79,154~79,499), 근거가 하나뿐이거나 범위가 없으면 한 가격으로."""
     if round(zone["low"]) != round(zone["high"]):
@@ -139,25 +119,6 @@ def pick_zones(zones: list[dict], limit: int = 4) -> list[dict]:
     return zones[:max(2, len(strong))]
 
 
-def _zone_line(z: dict, icon: str) -> str:
-    stars = STAR[z["strength"]]
-    diamond = " ◆" if z.get("confluence") else ""
-    return f"{icon} {_range_text(z)} ({z['distance_pct']:+.1f}%) {stars} {z['strength_label']}{diamond} · {_members_text(z)}"
-
-
-def _wave_block(name: str, w: dict) -> str:
-    arrow = "↗" if w["direction"] == "up" else "↘"
-    end_tag = "(진행 중)" if w["end"]["provisional"] else ""
-    lo_hi = (f"{_fmt(w['start']['price'])}({_pivot_day(w['start']['time'])}) → "
-             f"{_fmt(w['end']['price'])}({_pivot_day(w['end']['time'])}){end_tag}")
-    lines = w["lines"]
-    return (
-        f"{WAVE_ICON[w['bias']]} {name} {arrow} {w['label']}\n"
-        f"   {lo_hi}\n"
-        f"   0.618 라인 {_fmt(lines['0.618'])} · 0.382 라인 {_fmt(lines['0.382'])}"
-    )
-
-
 def format_briefing(macro: dict, now: datetime) -> str:
     """아침 브리핑 (2026-12-12 정리): 결론(지금 추천이 나오는가·언제 재개되나) -> BTC 핵심 가격대 -> 일정 순으로 짧게.
     자세한 피보나치·스토RSI 표는 대시보드 '비트코인 분석' 탭에 있다."""
@@ -169,14 +130,13 @@ def format_briefing(macro: dict, now: datetime) -> str:
     # 1) 오늘의 상태
     lines.append("■ 오늘의 상태")
     gate = btc_wave_gate.load() or {}
-    if trend["favorable"]:
-        if gate.get("blocked"):
-            lines.append(f"🟡 알트 추천 보류 — BTC 작은 파동 {(gate.get('small') or {}).get('label', '하락')}")
-            line = btc_wave_gate.unblock_text(gate)
-            if line:
-                lines.append(f"📍 {line}")
-        else:
-            lines.append(f"🟢 알트 추천 가능 — BTC 일봉이 MA20 위 {trend['days_above']}일째")
+    if gate.get("blocked") and (trend["favorable"] or config.BTC_FILTER_MODE == "warn"):  # 경고 모드에서도 작은 파동 보류가 먼저다
+        lines.append(f"🟡 알트 추천 보류 — BTC 작은 파동 {(gate.get('small') or {}).get('label', '하락')}")
+        line = btc_wave_gate.unblock_text(gate)
+        if line:
+            lines.append(f"📍 {line}")
+    elif trend["favorable"]:
+        lines.append(f"🟢 알트 추천 가능 — BTC 일봉이 MA20 위 {trend['days_above']}일째")
     elif config.BTC_FILTER_MODE == "warn":
         lines.append("⚠️ 알트 추천 경고 모드 — BTC 일봉이 MA20 아래지만 추천은 계속")
     else:
@@ -225,20 +185,6 @@ def format_briefing(macro: dict, now: datetime) -> str:
         lines.append("")
     lines.append("※ 참고용 정보이고 투자 권유가 아니에요. 피보나치·스토RSI 전체 표는 대시보드 '비트코인 분석' 탭에 있어요.")
     return "\n".join(lines)
-
-
-def _long_lines(fib_long: dict | None) -> list[str]:
-    """장기(일봉 1년) 구간 중 눈에 띄는 것: 현재가에서 가까운 순으로 저항 3곳, 지지 2곳 (강도 3 이상)."""
-    if not fib_long:
-        return []
-    res = [z for z in fib_long["resistances"] if z["strength"] >= 3][:3]
-    sup = [z for z in fib_long["supports"] if z["strength"] >= 3][:2]
-    if not res and not sup:
-        return []
-    out = ["🔭 장기 구간 (일봉 1년 · 강도 3 이상 가까운 순)"]
-    out += [_zone_line(z, "🔴") for z in res] or ["🔴 (위쪽 강한 저항 없음)"]
-    out += [_zone_line(z, "🟢") for z in sup]
-    return out
 
 
 # ----------------------------------------------------------------------------- 관찰 알림

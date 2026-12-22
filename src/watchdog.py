@@ -1,7 +1,7 @@
-"""스캔/추적이 멈췄는지 감시하는 별도 장치. scan.yml·track.yml은 같은 동시성 그룹(group: scan)을 쓰는데,
+"""스캔/추적이 멈췄는지 감시하는 별도 장치. scan.yml·track.yml은 같은 동시성 그룹(state-db)을 쓰는데,
 그 그룹 안에서 뭔가 막히면(예: 2026-09-28에 실제로 있었던 일 — GitHub Pages 배포 승인 대기가 승인자 없이
 붕 떠서 43시간 동안 그 뒤 모든 실행이 시작도 못 하고 취소됨) 그 그룹 '안'에서 도는 스크립트로는 절대
-알아챌 수 없다(애초에 실행이 안 되니까). 그래서 이 감시 장치는 own 동시성 그룹(watchdog)으로 따로 돌면서,
+알아챌 수 없다(애초에 실행이 안 되니까). 그래서 이 감시 장치는 자기 동시성 그룹(watchdog)으로 따로 돌면서,
 깃허브 API로 scan/track의 마지막 성공 시각을 직접 확인한다.
 
 같은 이상 상태로 계속 알림이 쌓이지 않게, 한 번 알린 뒤에는 REMIND_MINUTES가 지나야 다시 알리고,
@@ -20,7 +20,7 @@ REMIND_MINUTES = int(os.environ.get("WATCHDOG_REMIND_MINUTES") or "120")  # 막�
 STUCK_MINUTES = int(os.environ.get("WATCHDOG_STUCK_MINUTES") or "20")  # 이보다 오래 queued/waiting이면 멈춘 실행으로 보고 취소
 STUCK_STATUSES = ("queued", "waiting")
 WATCH_WORKFLOWS = ("scan", "track")
-CANCEL_WORKFLOWS = WATCH_WORKFLOWS + ("stock",)  # 같은 동시성 그룹(scan)을 쓰는 워크플로 전부
+CANCEL_WORKFLOWS = WATCH_WORKFLOWS + ("stock",)  # 같은 동시성 그룹(state-db)을 쓰는 워크플로 전부
 STATE_KEY = "watchdog_state"
 API_BASE = "https://api.github.com"
 
@@ -30,12 +30,17 @@ def _repo() -> str:
     return os.environ.get("GITHUB_REPOSITORY", "spendid-cpu/altcoin-recommender")
 
 
-async def _last_success_at(session: aiohttp.ClientSession) -> datetime | None:
-    """scan/track 워크플로 중 가장 최근에 성공한 실행의 생성 시각(UTC)."""
+def _api_headers() -> dict:
     headers = {"Accept": "application/vnd.github+json"}
     token = os.environ.get("GITHUB_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
+async def _last_success_at(session: aiohttp.ClientSession) -> datetime | None:
+    """scan/track 워크플로 중 가장 최근에 성공한 실행의 생성 시각(UTC)."""
+    headers = _api_headers()
     best: datetime | None = None
     for name in WATCH_WORKFLOWS:
         url = f"{API_BASE}/repos/{_repo()}/actions/workflows/{name}.yml/runs"
@@ -50,14 +55,6 @@ async def _last_success_at(session: aiohttp.ClientSession) -> datetime | None:
         if best is None or at > best:
             best = at
     return best
-
-
-def _api_headers() -> dict:
-    headers = {"Accept": "application/vnd.github+json"}
-    token = os.environ.get("GITHUB_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    return headers
 
 
 async def cancel_stuck_runs(session: aiohttp.ClientSession) -> list[dict]:

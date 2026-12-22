@@ -19,7 +19,7 @@ from aiolimiter import AsyncLimiter
 
 from src import config
 from src.backtest import build_market_signals, load_raw_frames
-from src.backtest_exits import Rule, bootstrap_ci, evaluate, find_entries, simulate
+from src.backtest_exits import Rule, bootstrap_ci, evaluate, find_entries
 from src.exchanges import binance_client, upbit_client
 
 ENTRY_THRESHOLDS = [3, 8, 11, 13, 16]

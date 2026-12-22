@@ -68,23 +68,6 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          HEARTBEAT: ${{ vars.HEARTBEAT }}
-          REPORT_INTERVAL_HOURS: ${{ vars.REPORT_INTERVAL_HOURS }}
-          MIN_RECOMMEND_SCORE: ${{ vars.MIN_RECOMMEND_SCORE }}
-          EXIT_TAKE_PROFIT_PCT: ${{ vars.EXIT_TAKE_PROFIT_PCT }}
-          EXIT_STOP_LOSS_PCT: ${{ vars.EXIT_STOP_LOSS_PCT }}
-          EXIT_TRAIL_ARM_PCT: ${{ vars.EXIT_TRAIL_ARM_PCT }}
-          EXIT_TRAIL_DD_PCT: ${{ vars.EXIT_TRAIL_DD_PCT }}
-          BTC_HOLD_DAYS: ${{ vars.BTC_HOLD_DAYS }}
-          BTC_WAVE_GATE: ${{ vars.BTC_WAVE_GATE }}
-          LOW_CONFIRM_REQUIRED: ${{ vars.LOW_CONFIRM_REQUIRED }}
-          LOW_CONFIRM_MODE: ${{ vars.LOW_CONFIRM_MODE }}
-          BTC_FILTER_MODE: ${{ vars.BTC_FILTER_MODE }}
-          DAY_GOLDEN_OVERSOLD_LOOKBACK: ${{ vars.DAY_GOLDEN_OVERSOLD_LOOKBACK }}
-          HIGH_ZONE_MIN_GAIN_PCT: ${{ vars.HIGH_ZONE_MIN_GAIN_PCT }}
-          DIRECTION_FILTER_ENABLED: ${{ vars.DIRECTION_FILTER_ENABLED }}
-          MACRO_BRIEFING_HOUR: ${{ vars.MACRO_BRIEFING_HOUR }}
-          MACRO_REFRESH_MINUTES: ${{ vars.MACRO_REFRESH_MINUTES }}
 
       # 주식 후보 기록: 새로 마감된 주봉이 있거나 평일 장 마감 뒤 오늘 아직 안 돌았을 때만 실제로 실행되고, 아니면 바로 끝난다.
       # stock.yml의 정기 실행(cron)이 몇 시간씩 늦거나 건너뛰는 일이 있어서 15분 스캔에도 얹었다. 실패하거나 5분을 넘겨도 스캔은 계속된다.

@@ -14,7 +14,7 @@ import aiohttp
 import pandas as pd
 from aiolimiter import AsyncLimiter
 
-from src import config, state_store
+from src import config, market_breadth, state_store
 from src.exchanges import upbit_client
 
 KST = ZoneInfo("Asia/Seoul")
@@ -47,7 +47,7 @@ def signal(close: pd.Series) -> tuple[bool, float | None]:
 def due(now: datetime) -> bool:
     """한국시간 오전 9시 10분 이후(그날 일봉 마감 직후) 하루 한 번."""
     k = now.astimezone(KST)
-    return (k.hour, k.minute) >= (9, 10) and state_store.get_meta(LAST_KEY) != k.date().isoformat()
+    return (k.hour, k.minute) >= (9, 10) and (state_store.get_meta(LAST_KEY) != k.date().isoformat() or market_breadth.export() is None)
 
 
 async def maybe_run(session: aiohttp.ClientSession, btc_above: bool | None, now: datetime | None = None) -> int:
@@ -68,6 +68,10 @@ async def maybe_run(session: aiohttp.ClientSession, btc_above: bool | None, now:
     if len(got) < len(markets) * 0.7:
         print(f"[참고 후보] 일봉 수집 {len(got)}/{len(markets)}종목이라 이번엔 건너뜀")
         return 0
+    try:  # 같은 일봉으로 시장 폭도 계산해 둔다 (참고 표시·추천 순간 기록용)
+        market_breadth.save(got)
+    except Exception as exc:
+        print(f"[시장 폭] 계산 실패(건너뜀): {exc!r}")
     conn = _connect()
     added = 0
     try:

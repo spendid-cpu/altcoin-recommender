@@ -229,6 +229,13 @@
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .delta.up { color: var(--good); }
   .delta.down { color: var(--bad); }
+  .guide-row { display: grid; grid-template-columns: minmax(120px, 1.1fr) minmax(110px, 1fr) minmax(150px, 1.4fr) 76px; gap: 2px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+  .guide-row:first-child { border-top: 0; }
+  .guide-row p { grid-column: 1 / -1; margin: 0; color: var(--ink2); font-size: 12.5px; line-height: 1.5; }
+  .guide-row .pill { justify-self: end; }
+  .guide-now { display: inline-flex; align-items: center; gap: 6px; }
+  .guide-past { color: var(--ink2); font-size: 13px; }
+  @media (max-width: 760px) { .guide-row { grid-template-columns: 1fr auto; } .guide-past { grid-column: 1; } }
   .pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; border: 1px solid var(--border); color: var(--ink2); white-space: nowrap; }
   .pill.S { background: color-mix(in srgb, var(--warn) 34%, transparent); color: var(--ink); border-color: transparent; font-weight: 750; }
   .pill.A { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--ink); border-color: transparent; font-weight: 650; }
@@ -570,6 +577,11 @@
           <button class="link-btn" type="button" data-goto="recs">전체 보기</button>
         </div>
         <div id="home-active" class="rec-grid"></div>
+        <section id="home-guide" class="card" style="margin-top:16px" aria-labelledby="h-guide" hidden>
+          <div class="card-head"><h2 id="h-guide">매매 참고 지표</h2></div>
+          <p class="sub" style="margin:0 0 8px">지금 시장이 어떤 상태인지와, 과거에 같은 상태에서 나온 신호의 손절 비율이에요. 근거가 강한 순서로 보여요</p>
+          <div id="guide-body"></div>
+        </section>
         <section id="home-funnel" class="card" style="margin-top:16px" aria-labelledby="h-funnel" hidden>
           <div class="card-head"><h2 id="h-funnel">추천 퍼널</h2><span id="funnel-at" class="muted" style="font-size:12px"></span></div>
           <p class="sub" style="margin:0 0 8px">스캔한 종목이 단계마다 몇 개 남는지, 5분 저점까지 온 종목이 왜 추천이 안 됐는지 보여요 (표시 전용)</p>
@@ -1153,7 +1165,9 @@
 // v1.24 (2026-10-09) 오늘 화면에 공포·탐욕 지수 타일(참고) + 라이브 검증 현황에 '탐욕 구간 손절' 카드. 추천 순간 지수는 detail.fng로 기록
 // v1.23 (2026-10-07) 팝업을 주봉 캔들+거래대금(상승·하락 색)+RSI(30선)로 바꾸고, 주식 공시·뉴스 / 코인 업비트 공지·뉴스 칩 추가(표시 전용)
 // v1.22 (2026-10-07) 시가총액 칩(주식: 네이버 증권, 코인: CoinGecko) + 코인 추천 카드에도 지난주 거래대금·시총 칩과 같은 주봉 팝업(종가·주간 거래대금·RSI)
-const APP_VERSION = 'v1.48';
+// v1.49 (2026-12-22) 오늘 탭 '매매 참고 지표' 카드(BTC 작은 파동·20일선·시장 폭·코인베이스 프리미엄·공포탐욕의 지금 상태와 과거 손절률·근거 수준), 추천 순간 시장 폭 기록(detail.breadth).
+//   시장 상태 지표 5개(시장 폭·폭 변화·알트 7일 수익률·BTC 변동성·ETH/BTC) 사전 등록 백테스트는 전부 근거 없음이라 추천 규칙은 그대로. 안 쓰는 칩 함수 정리
+const APP_VERSION = 'v1.49';
 
 const NS = 'http://www.w3.org/2000/svg';
 const DATA_URL = 'dashboard.json';
@@ -1549,7 +1563,7 @@ function renderHomeKpis(d) {
     const closes = btc.series.map((p) => p.close).slice(-30);
     const warnMode = btcWarn(d);
     tiles.push(tile('BTC 필터', [statusIcon(btc.favorable ? 'on' : (warnMode ? 'warn' : 'off')), btc.favorable ? '켜짐' : (warnMode ? '경고 · MA20 아래' : '꺼짐')],
-      `${btc.hold_days_required > 1 ? `MA20 위 ${btc.days_above}일째 (${btc.hold_days_required}일 이상이면 켜짐)` : (btc.favorable ? `MA20 위 ${btc.days_above}일째` : (warnMode ? '일봉 종가가 MA20 아래 · 경고만 하고 알트매크로 추천은 계속해요' : '일봉 종가가 MA20 아래'))} · ${nf0.format(btc.close)} (${change >= 0 ? '+' : ''}${change.toFixed(2)}%)`,
+      `${btc.hold_days_required > 1 ? `MA20 위 ${btc.days_above}일째 (${btc.hold_days_required}일 이상이면 켜짐)` : (btc.favorable ? `MA20 위 ${btc.days_above}일째` : (warnMode ? '일봉 종가가 MA20 아래 · 경고만 하고 추천은 막지 않아요' : '일봉 종가가 MA20 아래'))} · ${nf0.format(btc.close)} (${change >= 0 ? '+' : ''}${change.toFixed(2)}%)`,
       closes.length > 1 ? sparkline(closes) : null));
   }
   if (gateOf(d)) {
@@ -1577,6 +1591,49 @@ function renderScanChip(d) {
   chip.classList.toggle('stale', stale);
   chip.title = `마지막 스캔 ${kst(d.last_scan_at)} KST`;
   $('#scan-chip-text').textContent = stale ? `스캔 지연 · ${ago(d.last_scan_at)}` : `스캔 정상 · ${ago(d.last_scan_at)}`;
+}
+
+/* ---------- 매매 참고 지표 ---------- */
+// 손절률은 일봉+4시간 조건을 2024-04~2026-12에 재생한 과거 신호의 3일 안 -5% 터치 비율(research/exp_market_state.py). 작은 파동만 2024-03~2026-09 옛 규칙 신호 3,112건 기준
+const GUIDE_LEVEL = { pass: ['근거 있음', 'pill sector'], lean: ['경향만', 'pill'], none: ['근거 없음', 'pill muted'], check: ['확인 중', 'pill muted'] };
+function guideRows(d) {
+  const rows = [], g = d.btc_wave_gate, b = d.btc || {}, m = d.market_breadth, p = d.coinbase_premium, f = d.fear_greed && d.fear_greed.latest;
+  if (g && g.small) {
+    const bad = g.small.direction === 'down' && g.small.bias !== 'bull';
+    rows.push({ name: 'BTC 작은 파동', now: g.small.label, icon: bad ? 'off' : 'on', level: 'pass', past: '하락 중 55% · 그 외 33%',
+      note: '백테스트 기준은 통과했지만 라이브 초기 3주는 반대였어요. 추천 보류 규칙에 쓰고 있어요' });
+  }
+  if (b.close != null && !b.error) {
+    rows.push({ name: 'BTC 20일선', now: b.favorable ? '위' : '아래', icon: b.favorable ? 'on' : 'off', level: 'lean', past: '위 42% · 아래 52%',
+      note: '차이 -10.6%p, 95% 구간 -21.7~+0.6이라 우연일 가능성이 조금 남아요' });
+  }
+  if (m) {
+    rows.push({ name: '시장 폭', now: `${m.pct.toFixed(0)}%`, icon: 'warn', level: 'none', past: '30%↑ 44% · 12%↓ 52%',
+      note: `알트 ${m.n}종목 중 자기 20일선 위 비율(${m.day.slice(5)} 일봉) · 알트 7일 수익 중앙값 ${signed(m.med7)}. 차이가 우연과 구분되지 않아요` });
+  }
+  if (p && p.avg24 != null) {
+    rows.push({ name: '코인베이스 프리미엄', now: { high: '강함', mid: '보통', low: '약함' }[p.tier] || '—', icon: 'warn', level: 'none', past: '—',
+      note: '강할 때 3일 수익이 1.2%p 높았지만 우연과 구분되지 않아요' });
+  }
+  if (f) {
+    rows.push({ name: '공포·탐욕', now: `${f.v} · ${FNG_KO[f.c] || f.c}`, icon: f.v >= 75 ? 'off' : 'warn', level: 'check', past: '75↑ 74% · 그 외 39%',
+      note: '나중에 찾아낸 차이이고 대부분 세 번의 상승장에서 나왔어요. 새 기록으로 확인 중이에요' });
+  }
+  return rows;
+}
+function renderGuide(d) {
+  const sec = $('#home-guide'), rows = guideRows(d);
+  sec.hidden = !rows.length;
+  if (!rows.length) return;
+  const { tp, sl } = exitRulesOf(d);
+  $('#guide-body').replaceChildren(
+    ...rows.map((r) => h('div', { class: 'guide-row' },
+      h('strong', { text: r.name }), h('span', { class: 'guide-now' }, r.level === 'none' || r.level === 'check' ? null : statusIcon(r.icon), r.now),
+      h('span', { class: 'guide-past', text: r.past === '—' ? '손절률 자료 없음' : `손절 ${r.past}` }),
+      h('span', { class: GUIDE_LEVEL[r.level][1], text: GUIDE_LEVEL[r.level][0] }),
+      h('p', { text: r.note }))),
+    h('p', { class: 'card-note', text: `익절 +${tp}%·손절 -${sl}% 규칙에서는 둘 중 하나로 끝난 추천의 약 ${Math.ceil((sl + 0.1) / (tp + sl) * 100)}% 이상이 익절이어야 본전이에요(수수료 0.1% 포함). `
+      + '손절률은 과거 신호가 3일 안에 -5%에 닿은 비율이고, 지금 상장된 종목만 셌어요. 매수 신호가 아니라 참고 정보예요.' }));
 }
 
 /* ---------- 추천 퍼널 ---------- */
@@ -1675,6 +1732,8 @@ function renderValidationSummary(d) {
   const sp = d.stock && d.stock.split;
   const fin = sp ? Math.max(0, ...sp.days.map((x) => x.n_final)) : 0;
   rows.push(['주식 3주 분할매수 (요일별)', prog(fin, 30), sp ? sp.days.map((x) => `${DOW_KO[x.dow]} ${x.final == null ? '—' : pctSigned(x.final)}`).join(' · ') : '—', '7주차 확정 30종목: 요일별·일시 매수 비교']);
+  const br = has('breadth');
+  rows.push(['시장 폭 (20일선 위 알트)', prog(br.length, 100), `기록된 종료 ${br.length}건`, '100건·15주: 30% 이상 vs 12% 이하 손절 비교']);
   const W = d.watch_cands && d.watch_cands.stats;
   rows.push(['참고 후보: 이평선 수렴 골든크로스', prog(W ? W.n : 0, 50), W && W.n ? `7일 평균 ${pctSigned(W.mean7)} · 시장 대비 ${W.excess7 == null ? '—' : `${(W.excess7 * 100).toFixed(2)}%p`}` : '—',
     '7일 지난 50건(약 2년) + 백테스트 107건 합쳐: 시장 대비 초과수익 구간 하한 > 0이면 추천 검토']);
@@ -1698,7 +1757,8 @@ function renderNotice(d) {
   const rows = [];
   if (btcWarn(d)) {
     rows.push(['⚠️', h('div', {}, h('strong', { text: 'BTC가 일봉 MA20 아래예요' }),
-      ' · 알트매크로 추천은 계속 나오지만 하락장에서 나온 추천이라 위험이 더 커요. 이때 나온 추천에는 \'⚠ MA20 아래 진입\' 표시가 붙고 BTC 이탈 정리는 적용하지 않아요.')]);
+      (gateOf(d) && gateOf(d).blocked ? ' · 경고 모드라 이것만으로는 추천을 막지 않지만, 지금은 작은 파동 하락 때문에 보류 중이에요.' : ' · 알트매크로 추천은 계속 나오지만 하락장에서 나온 추천이라 위험이 더 커요.')
+        + ' 이때 나온 추천에는 \'⚠ MA20 아래 진입\' 표시가 붙고 BTC 이탈 정리는 적용하지 않아요.')]);
   }
   if (w && w.mode !== 'normal') {
     const cap = w.mode === 'capitulation';
@@ -2244,17 +2304,6 @@ function renderExperiments(d) {
 // 업비트 공개 API 참고 정보: 체결강도(실제 체결 중 사는 쪽 비중)와 공식 시장 경고. 추천 규칙에는 쓰지 않는 표시
 const UX_FLAG = { WARNING: '투자유의', PRICE_FLUCTUATIONS: '가격 급등락', TRADING_VOLUME_SOARING: '거래량 급증', DEPOSIT_AMOUNT_SOARING: '입금량 급증',
   GLOBAL_PRICE_DIFFERENCES: '해외 가격 차이', CONCENTRATION_OF_SMALL_ACCOUNTS: '소수 계좌 집중' };
-function flowPill(r, d) {
-  const now = d.upbit_extra && d.upbit_extra.flow && d.upbit_extra.flow[r.market];
-  if (!now || isDone(r)) return null;
-  const nowPct = Math.round(now.buy * 100);
-  const entry = r.detail && r.detail.flow ? Math.round(r.detail.flow.buy * 100) : null;
-  const delta = entry == null ? null : nowPct - entry;
-  const arrow = delta == null ? '' : delta > 0 ? ` ▲${delta}` : delta < 0 ? ` ▼${-delta}` : ' ■';
-  return h('span', { class: `pill ${now.buy >= 0.6 ? 'ob-bid' : now.buy <= 0.4 ? 'ob-ask' : ''}`,
-    title: `최근 ${now.span_min}분 동안 체결된 ${now.n}건 중 사는 쪽(매수 체결) 금액 비중이에요. 호가와 달리 실제로 체결된 거래라 허수 주문이 없어요.${entry != null ? ` 추천 순간 ${entry}% → 지금 ${nowPct}%(${delta >= 0 ? '+' : ''}${delta}%p).` : ''}`,
-    text: entry != null ? `체결 매수 ${entry}% → ${nowPct}%${arrow}` : `체결 매수 ${nowPct}%` });
-}
 function flagPill(r, d) {
   const flags = d.upbit_extra && d.upbit_extra.flags && d.upbit_extra.flags[r.market];
   if (!flags || !flags.length || isDone(r)) return null;
@@ -2502,26 +2551,6 @@ $('#prof-range').addEventListener('click', (ev) => {
   profDays = Number(b.dataset.days);
   renderWall(DATA);
 });
-
-// 추천 카드의 호가 쏠림 표시: 진행 중인 종목의 가장 최근 호가 스냅샷 (참고용)
-function obPill(r, d) {
-  const O = d.orderbook, ob = O && O.markets && O.markets[r.market];
-  if (!ob || isDone(r)) return null;
-  const now = Math.round(ob.imb * 100);
-  const entry = r.detail && r.detail.ob ? Math.round(r.detail.ob.imb * 100) : null;
-  // 1시간 전 값: 30분 간격 이력에서 60분 전과 가장 가까운 점 (20분 안에 있을 때만)
-  const hist = (O.hist && O.hist[r.market]) || [];
-  const target = Date.now() - 3600e3;
-  const ago = hist.reduce((best, pt) => (Math.abs(pt[0] - target) < Math.abs((best || [0])[0] - target) ? pt : best), null);
-  const hourAgo = ago && Math.abs(ago[0] - target) <= 20 * 60e3 ? Math.round(ago[1] * 100) : null;
-  const delta = entry == null ? null : now - entry;
-  const arrow = delta == null ? '' : delta > 0 ? ` ▲${delta}` : delta < 0 ? ` ▼${-delta}` : ' ■';
-  return h('span', { class: `pill ${ob.imb >= 0.6 ? 'ob-bid' : ob.imb <= 0.4 ? 'ob-ask' : ''}`,
-    title: `호가 매수 ${fmtKrw(ob.bid_krw)} · 매도 ${fmtKrw(ob.ask_krw)} (현재가 위아래 약 ±${(ob.range_pct / 2).toFixed(1)}% 안 30단계). 가장 큰 매수벽 ${nf0.format(ob.bid_wall.px)}원(주변의 ${ob.bid_wall.x}배), 매도벽 ${nf0.format(ob.ask_wall.px)}원(${ob.ask_wall.x}배). `
-      + `${entry != null ? `추천 순간 ${entry}% → 지금 ${now}%(${delta >= 0 ? '+' : ''}${delta}%p). ` : ''}${hourAgo != null ? `1시간 전 ${hourAgo}%. ` : ''}`
-      + '호가는 순간 사진이라 허수 주문이 섞여 있을 수 있어요',
-    text: entry != null ? `호가 매수 ${entry}% → ${now}%${arrow}` : `호가 매수 ${now}%` });
-}
 
 /* ---------- 주식 (코스피·코스닥 주봉 RSI 과매도 후보, 실험 기록) ---------- */
 const MK_LABEL = { '유가': '코스피', '코스닥': '코스닥' };
@@ -3069,12 +3098,6 @@ function sectorsOfMarket(d) {
   sectorsOfMarket.cache = { d, map };
   return map;
 }
-// 추천 카드의 소속 섹터 칩: 가장 구체적인(작은) 테마 2개까지 (참고용)
-function sectorPills(r, d) {
-  if (!d.sectors) return [];
-  return (sectorsOfMarket(d).get(r.market) || []).slice(0, 2).map((name) => h('span', { class: 'pill', title: '소속 섹터(참고용). 섹터 탭에서 같은 테마 종목의 움직임을 볼 수 있어요', text: name }));
-}
-
 // 추천 카드 첫 줄의 대표 섹터 칩: 가장 구체적인(작은) 테마 하나 + 나머지 개수, 마우스를 올리면(모바일은 길게 누르면) 소속 테마 전체
 function sectorTag(r, d) {
   if (!d.sectors) return null;
@@ -3170,6 +3193,7 @@ function renderAll() {
   renderHomeStatus(d);
   renderNotice(d);
   renderHomeKpis(d);
+  renderGuide(d);
   renderFunnel(d);
   renderHomeActive(d);
   renderHomeClosed(d);
