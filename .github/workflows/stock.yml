@@ -15,7 +15,7 @@ on:
 
 # scan/track과 같은 그룹을 써서 state.db 커밋이 겹치지 않게 한다. 정각·15분·5분 배수에 몰리는 scan/track 요청과 겹치지 않게 :42에 돈다.
 concurrency:
-  group: state-writer
+  group: state-db
   cancel-in-progress: false
 
 jobs:
